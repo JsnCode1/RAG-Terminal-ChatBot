@@ -3,6 +3,8 @@ from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 import os
+os.makedirs("documents", exist_ok=True)
+os.makedirs("vector_db", exist_ok=True)
 
 from rag.ingestion import load_pdf
 from rag.chunking import chunk_documents
