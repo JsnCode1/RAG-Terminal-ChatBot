@@ -1,0 +1,7 @@
+pypdf
+langchain
+langchain_text_splitters
+chromadb
+transformers
+torch
+
