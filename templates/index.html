@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RAG Chat - Document Q&A</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>📚 RAG Chat</h1>
+        <p>Upload documents and ask questions about them</p>
+      </div>
+
+      <div class="upload-section">
+        <label class="upload-label">Upload PDF Document</label>
+        <div class="upload-input-wrapper">
+          <label class="file-input-label">
+            📁 Choose File
+            <input type="file" id="fileInput" accept=".pdf" />
+          </label>
+          <span class="file-name" id="fileName">No file selected</span>
+          <button
+            class="upload-btn"
+            id="uploadBtn"
+            onclick="uploadFile()"
+            disabled
+          >
+            Upload
+          </button>
+        </div>
+        <div class="status-message" id="statusMessage"></div>
+
+        <div class="uploaded-files">
+          <label class="upload-label">Uploaded Files</label>
+          <div class="files-list" id="filesList">
+            <div class="no-files">No files uploaded yet</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-section">
+        <div class="messages" id="messages">
+          <div class="no-documents" id="noDocuments">
+            📄 Upload a PDF to get started!
+          </div>
+        </div>
+
+        <div class="input-section">
+          <div class="chat-input-wrapper">
+            <textarea
+              id="chatInput"
+              placeholder="Ask a question about the document..."
+              rows="1"
+              disabled
+            ></textarea>
+            <button
+              class="send-btn"
+              id="sendBtn"
+              onclick="sendMessage()"
+              disabled
+            >
+              Send
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="/static/script.js"></script>
+  </body>
+</html>
