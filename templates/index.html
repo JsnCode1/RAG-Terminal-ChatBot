@@ -9,7 +9,7 @@
   <body>
     <div class="container">
       <div class="header">
-        <h1>📚 RAG Chat</h1>
+        <h1>RAG Chat</h1>
         <p>Upload documents and ask questions about them</p>
       </div>
 
@@ -43,7 +43,7 @@
       <div class="chat-section">
         <div class="messages" id="messages">
           <div class="no-documents" id="noDocuments">
-            📄 Upload a PDF to get started!
+            Ask me anything! Upload documents for more tailored answers.
           </div>
         </div>
 
@@ -51,16 +51,10 @@
           <div class="chat-input-wrapper">
             <textarea
               id="chatInput"
-              placeholder="Ask a question about the document..."
+              placeholder="Ask me anything..."
               rows="1"
-              disabled
             ></textarea>
-            <button
-              class="send-btn"
-              id="sendBtn"
-              onclick="sendMessage()"
-              disabled
-            >
+            <button class="send-btn" id="sendBtn" onclick="sendMessage()">
               Send
             </button>
           </div>

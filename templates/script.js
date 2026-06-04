@@ -8,12 +8,14 @@ async function loadUploadedFiles() {
     displayFiles(data.files);
     if (data.files.length > 0) {
       documentLoaded = true;
-      document.getElementById("chatInput").disabled = false;
-      document.getElementById("sendBtn").disabled = false;
     }
   } catch (error) {
     console.error("Error loading files:", error);
   }
+
+  // Enables chat regardless of whether files are loaded
+  document.getElementById("chatInput").disabled = false;
+  document.getElementById("sendBtn").disabled = false;
 }
 
 function displayFiles(files) {
@@ -79,10 +81,7 @@ async function uploadFile() {
     const data = await response.json();
 
     if (response.ok) {
-      showStatus(
-        `✅ ${data.message} (${data.chunks} chunks created)`,
-        "success",
-      );
+      showStatus(`${data.message} (${data.chunks} chunks created)`, "success");
       documentLoaded = true;
       document.getElementById("noDocuments").style.display = "none";
       document.getElementById("chatInput").disabled = false;
@@ -104,7 +103,7 @@ async function sendMessage() {
   const chatInput = document.getElementById("chatInput");
   const question = chatInput.value.trim();
 
-  if (!question || !documentLoaded) return;
+  if (!question) return;
 
   const messagesDiv = document.getElementById("messages");
 
@@ -154,7 +153,7 @@ function addMessage(text, sender, sources = []) {
   if (sender === "bot" && sources && sources.length > 0) {
     html += '<div class="sources"><strong>Sources:</strong><br>';
     sources.forEach((source) => {
-      html += `<span class="source-tag">📄 ${source.source} (p${source.page})</span>`;
+      html += `<span class="source-tag">${source.source} (p${source.page})</span>`;
     });
     html += "</div>";
   }
