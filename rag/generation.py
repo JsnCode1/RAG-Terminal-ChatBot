@@ -27,9 +27,16 @@ model.eval()
 print("Generation model ready")
 
 
-def generate_answer(prompt: str) -> str:
+def generate_answer(prompt: str, use_context_only: bool = True) -> str:
+    """
+    Generate an answer from the LLM.
+    If use_context_only=True, tells model to use only provided context (RAG mode).
+    If use_context_only=False, allows general knowledge (fallback mode).
+    """
+    system_prompt = "You answer using only provided context." if use_context_only else "You are a helpful assistant. Answer the user's question helpfully and accurately."
+    
     messages = [
-        {"role": "system", "content": "You answer using only provided context."},
+        {"role": "system", "content": system_prompt},
         {"role": "user", "content": prompt}
     ]
 

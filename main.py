@@ -56,9 +56,28 @@ def upload_pdf(file: UploadFile = File(...)):
 #Chat endpoint
 @app.post("/chat")
 def chat(question: str = Form(...)):
-    query_vec = embed_query(question)
-    chunks = query_store(query_vec)
+    try:
+        query_vec = embed_query(question)
+        chunks = query_store(query_vec)
+    except Exception as e:
+        print(f"Error querying store: {e}")
+        chunks = []
 
+    # Check if we have relevant matches
+    # If no chunks or all chunks have poor relevance (distance > 0.5), use general LLM mode
+    if not chunks or len(chunks) == 0:
+        print("No matching documents found, using general LLM mode")
+        answer = generate_answer(question, use_context_only=False)
+        return {"answer": answer, "sources": []}
+    
+    # Check average relevance of matches
+    avg_distance = sum(c["distance"] for c in chunks) / len(chunks)
+    if avg_distance > 0.5:
+        print(f"Weak document matches (avg distance: {avg_distance}), using general LLM mode")
+        answer = generate_answer(question, use_context_only=False)
+        return {"answer": answer}
+
+    # Otherwise, use RAG with context from documents
     context = "\n\n".join([c["text"] for c in chunks])
 
     prompt = f"""
@@ -71,7 +90,7 @@ Context:
 Question: {question}
 """
 
-    answer = generate_answer(prompt)
+    answer = generate_answer(prompt, use_context_only=True)
 
     return {
         "answer": answer,
