@@ -41,5 +41,5 @@ vector_db/
 *.sqlite3
 *.db
 
-# OS
+# MacOS
 .DS_Store
