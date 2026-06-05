@@ -1,9 +1,15 @@
 import chromadb
 import uuid
 
-VECTOR_DB_DIR = "vector_db"
-COLLECTION_NAME = "rag_documents"
-TOP_K = 5
+import os
+import shutil
+from dotenv import load_dotenv
+
+load_dotenv()
+
+VECTOR_DB_DIR = os.getenv("VECTOR_DB_DIR", "vector_db")
+COLLECTION_NAME = os.getenv("COLLECTION_NAME", "pdf_chunks")
+TOP_K = int(os.getenv("TOP_K", "5"))
 
 client = chromadb.PersistentClient(path=VECTOR_DB_DIR)
 collection = client.get_or_create_collection(
