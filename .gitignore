@@ -1,0 +1,18 @@
+#Credentials and Evnironment Variables
+.env
+
+# Python Cache and Build artifacts
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Local Vector Databases & Model Weights
+chroma_db/
+
+# Operating System Files
+.DS_Store
+Thumbs.db
+
+# IDE Settings
+.vscode/
