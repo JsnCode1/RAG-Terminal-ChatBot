@@ -1,18 +1,45 @@
-#Credentials and Evnironment Variables
+# Environment variables
 .env
+.env.local
 
-# Python Cache and Build artifacts
+# Python
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
 
-# Local Vector Databases & Model Weights
-chroma_db/
+# Virtual environments
+venv/
+env/
+ENV/
 
-# Operating System Files
-.DS_Store
-Thumbs.db
-
-# IDE Settings
+# IDE
 .vscode/
+.idea/
+*.swp
+*.swo
+
+# Data
+documents/
+vector_db/
+*.sqlite3
+*.db
+
+# OS
+.DS_Store

@@ -2,8 +2,14 @@ from transformers import AutoTokenizer, AutoModel
 import torch
 import torch.nn.functional as F
 
-EMBEDDING_MODEL = "mixedbread-ai/mxbai-embed-large-v1"
-QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
+import os
+import shutil
+from dotenv import load_dotenv
+
+load_dotenv()
+
+EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "mixedbread-ai/mxbai-embed-large-v1")
+QUERY_PREFIX = os.getenv("QUERY_PREFIX", "Represent this sentence for searching relevant passages: ")
 
 print(f"Loading embedding model: {EMBEDDING_MODEL}")
 tokenizer = AutoTokenizer.from_pretrained(EMBEDDING_MODEL)

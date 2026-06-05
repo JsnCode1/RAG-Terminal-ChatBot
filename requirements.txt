@@ -4,4 +4,6 @@ langchain_text_splitters
 chromadb
 transformers
 torch
-
+fastapi
+uvicorn
+python-dotenv

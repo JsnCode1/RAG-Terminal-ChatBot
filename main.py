@@ -2,9 +2,18 @@ from fastapi import FastAPI, Request, UploadFile, File, Form
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
+
 import os
-os.makedirs("documents", exist_ok=True)
-os.makedirs("vector_db", exist_ok=True)
+import shutil
+from dotenv import load_dotenv
+
+load_dotenv()
+
+UPLOAD_DIR = os.getenv("UPLOAD_DIR", "documents")
+VECTOR_DB_DIR = os.getenv("VECTOR_DB_DIR", "vector_db")
+
+os.makedirs(UPLOAD_DIR, exist_ok=True)
+os.makedirs(VECTOR_DB_DIR, exist_ok=True)
 
 from rag.ingestion import load_pdf
 from rag.chunking import chunk_documents
@@ -18,9 +27,20 @@ templates = Jinja2Templates(directory="templates")
 # Serve static files (CSS, JS) from templates directory
 app.mount("/static", StaticFiles(directory="templates"), name="static")
 
-UPLOAD_DIR = "documents"
-os.makedirs(UPLOAD_DIR, exist_ok=True)
+def cleanup():
+    """Clean up uploaded files and vector store on shutdown."""
+    if os.path.exists(UPLOAD_DIR):
+        shutil.rmtree(UPLOAD_DIR)
+        print(f"Delted {UPLOAD_DIR} directory")
 
+    if os.path.exists(VECTOR_DB_DIR):
+        shutil.rmtree(VECTOR_DB_DIR)
+        print(f"Deleted {VECTOR_DB_DIR} directory")
+
+@app.on_event("shutdown")
+def on_shutdown():
+    """runs cleanup when the app is shut down"""
+    cleanup()
 
 #UI
 @app.get("/", response_class=HTMLResponse)

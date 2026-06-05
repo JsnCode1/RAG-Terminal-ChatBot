@@ -1,9 +1,15 @@
 from transformers import AutoTokenizer, AutoModelForCausalLM
 import torch
 
-GENERATION_MODEL = "meta-llama/Llama-3.2-3B-Instruct"
-MAX_NEW_TOKENS = 512
-TEMPERATURE = 1
+import os
+import shutil
+from dotenv import load_dotenv
+
+load_dotenv()
+
+GENERATION_MODEL = os.getenv("GENERATION_MODEL", "meta-llama/Llama-3.2-3B-Instruct")
+MAX_NEW_TOKENS = int(os.getenv("MAX_NEW_TOKENS", "512"))
+TEMPERATURE = float(os.getenv("TEMPERATURE", "1"))
 
 # detect device — MPS for Apple Silicon, CUDA for Nvidia, else CPU
 if torch.backends.mps.is_available():
