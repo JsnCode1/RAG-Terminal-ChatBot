@@ -23,7 +23,10 @@ print(f"Loading generation model: {GENERATION_MODEL}")
 print(f"Device: {DEVICE}")
 print("This may take a few minutes on first run...")
 
-tokenizer = AutoTokenizer.from_pretrained(GENERATION_MODEL)
+tokenizer = AutoTokenizer.from_pretrained(
+    GENERATION_MODEL,
+    clean_up_tokenization_spaces=False
+)
 model = AutoModelForCausalLM.from_pretrained(
     GENERATION_MODEL,
     torch_dtype=torch.float16 if DEVICE != "cpu" else torch.float32,

@@ -7,3 +7,4 @@ torch
 fastapi
 uvicorn
 python-dotenv
+sentence-transformers

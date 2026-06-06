@@ -2,10 +2,11 @@ from fastapi import FastAPI, Request, UploadFile, File, Form
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
-
 import os
 import shutil
 from dotenv import load_dotenv
+
+from datetime import datetime
 
 load_dotenv()
 
@@ -20,6 +21,7 @@ from rag.chunking import chunk_documents
 from rag.embeddings import embed_chunks, embed_query
 from rag.chroma_store import store_embeddings, query_store
 from rag.generation import generate_answer
+from rag.reranking import rerank_chunks
 
 app = FastAPI()
 templates = Jinja2Templates(directory="templates")
@@ -93,11 +95,29 @@ def chat(question: str = Form(...)):
     # Check average relevance of matches
     avg_distance = sum(c["distance"] for c in chunks) / len(chunks)
     if avg_distance > 0.5:
+        print(f"Time: {datetime.now()}")
         print(f"Weak document matches (avg distance: {avg_distance}), using general LLM mode")
         answer = generate_answer(question, use_context_only=False)
+        return {"answer": answer, "sources": []}
+        
+    # Rerank chunks to improve relevance
+    chunks = rerank_chunks(question, chunks)
+    
+    if not chunks:
+        print("No chunks after reranking, using general LLM mode")
+        answer = generate_answer(question, use_context_only=False)
         return {"answer": answer}
+    
+    # Check if the best chunk after reranking is still too weak
+    best_chunk_distance = chunks[0].get("distance", 1.0)
+    print(f"Top chunk after reranking: page {chunks[0]['page']} with distance {best_chunk_distance}")
+    
+    if best_chunk_distance > 0.5:
+        print(f"Best match still weak (distance: {best_chunk_distance}), using general LLM mode")
+        answer = generate_answer(question, use_context_only=False)
+        return {"answer": answer, "sources": []}
 
-    # Otherwise, use RAG with context from documents
+    # Use RAG with context from reranked documents
     context = "\n\n".join([c["text"] for c in chunks])
 
     prompt = f"""
