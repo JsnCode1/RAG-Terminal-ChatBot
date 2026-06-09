@@ -23,6 +23,10 @@ from rag.chroma_store import store_embeddings, query_store
 from rag.generation import generate_answer
 from rag.reranking import rerank_chunks
 
+#import logging 
+from rag.logger import get_logger
+logger = get_logger("main")
+
 app = FastAPI()
 templates = Jinja2Templates(directory="templates")
 
@@ -63,7 +67,7 @@ def get_files():
 @app.post("/upload")
 def upload_pdf(file: UploadFile = File(...)):
     path = f"{UPLOAD_DIR}/{file.filename}"
-
+    logger.info(f"Upload received: {file.filename}")
     with open(path, "wb") as f:
         f.write(file.file.read())
 
@@ -72,57 +76,73 @@ def upload_pdf(file: UploadFile = File(...)):
     embeddings = embed_chunks(chunks)
     store_embeddings(chunks, embeddings)
 
+    logger.info(f"Ingested {len(chunks)} chunks from {file.filename}")
     return {"message": "PDF uploaded and ingested", "chunks": len(chunks), "filename": file.filename}
 
 
 #Chat endpoint
 @app.post("/chat")
 def chat(question: str = Form(...)):
+    logger.info(f"Chat request received | question={question!r}")
+
+    #inject file list
+    uploaded_files = [f for f in os.listdir(UPLOAD_DIR) if f.endswith('.pdf')] if os.path.exists(UPLOAD_DIR) else []
+    file_context = f"The following files have been uploaded: {', '.join(uploaded_files)}" if uploaded_files else "No files have been uploaded."
+    logger.debug(f"Uploaded files context: {file_context}")
+
     try:
         query_vec = embed_query(question)
         chunks = query_store(query_vec)
+        logger.debug(f"Retrieved {len(chunks)} chunks from store")
     except Exception as e:
-        print(f"Error querying store: {e}")
+        logger.error(f"Error querying store: {e}")
         chunks = []
 
     # Check if we have relevant matches
     # If no chunks or all chunks have poor relevance (distance > 0.5), use general LLM mode
     if not chunks or len(chunks) == 0:
-        print("No matching documents found, using general LLM mode")
-        answer = generate_answer(question, use_context_only=False)
+        logger.warning("No matching documents found, using general LLM mode")
+        answer = generate_answer(f"{file_context}\n\n{question}", use_context_only=False)
         return {"answer": answer, "sources": []}
     
     # Check average relevance of matches
     avg_distance = sum(c["distance"] for c in chunks) / len(chunks)
     if avg_distance > 0.5:
-        print(f"Time: {datetime.now()}")
-        print(f"Weak document matches (avg distance: {avg_distance}), using general LLM mode")
-        answer = generate_answer(question, use_context_only=False)
+        logger.debug(f"Time: {datetime.now()}")
+        logger.debug(f"Weak document matches (avg distance: {avg_distance}), using general LLM mode")
+        answer = generate_answer(f"{file_context}\n\n{question}", use_context_only=False)
         return {"answer": answer, "sources": []}
         
     # Rerank chunks to improve relevance
     chunks = rerank_chunks(question, chunks)
-    
+    logger.debug(f"After reranking: {len(chunks)} chunks remain")
+
     if not chunks:
-        print("No chunks after reranking, using general LLM mode")
-        answer = generate_answer(question, use_context_only=False)
+        logger.debug(f"Time: {datetime.now()}")
+        logger.warning("No chunks after reranking, falling back to general LLM")
+        answer = generate_answer(f"{file_context}\n\n{question}", use_context_only=False)
         return {"answer": answer}
     
     # Check if the best chunk after reranking is still too weak
     best_chunk_distance = chunks[0].get("distance", 1.0)
-    print(f"Top chunk after reranking: page {chunks[0]['page']} with distance {best_chunk_distance}")
+    logger.debug(f"Time: {datetime.now()}")
+    logger.debug(f"Top chunk after reranking: page {chunks[0]['page']} with distance {best_chunk_distance}")
     
     if best_chunk_distance > 0.5:
-        print(f"Best match still weak (distance: {best_chunk_distance}), using general LLM mode")
-        answer = generate_answer(question, use_context_only=False)
+        logger.debug(f"Time: {datetime.now()}")
+        logger.debug(f"Best match still weak (distance: {best_chunk_distance}), using general LLM mode")
+        answer = generate_answer(f"{file_context}\n\n{question}", use_context_only=False)
         return {"answer": answer, "sources": []}
 
     # Use RAG with context from reranked documents
     context = "\n\n".join([c["text"] for c in chunks])
-
+    logger.info(f"Answering with RAG.")
     prompt = f"""
 You are a helpful assistant.
 Answer ONLY using the context below.
+
+File Context:
+{file_context}
 
 Context:
 {context}
@@ -131,7 +151,7 @@ Question: {question}
 """
 
     answer = generate_answer(prompt, use_context_only=True)
-
+    logger.debug(f"Generated answer length: {len(answer)} characters")
     return {
         "answer": answer,
         "sources": [{"page": c["page"], "source": c["source"]} for c in chunks]

@@ -8,6 +8,10 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+#import logging
+from rag.logger import get_logger
+logger = get_logger("embeddings")
+
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "mixedbread-ai/mxbai-embed-large-v1")
 QUERY_PREFIX = os.getenv("QUERY_PREFIX", "Represent this sentence for searching relevant passages: ")
 
@@ -42,7 +46,8 @@ def embed_chunks(chunks: list[dict]) -> list[list[float]]:
     """Embed a list of chunk dicts. No prefix needed for document chunks."""
     texts = [chunk["text"] for chunk in chunks]
     embeddings = _embed(texts)
-    print(f"Embedded {len(embeddings)} chunks")
+    logger.info(f"Loading embedding model: {EMBEDDING_MODEL}")
+    logger.info("Embedding model ready")
     return embeddings
 
 

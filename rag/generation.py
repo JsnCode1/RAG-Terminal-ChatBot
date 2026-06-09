@@ -4,6 +4,11 @@ import torch
 import os
 import shutil
 from dotenv import load_dotenv
+import time 
+
+#import logging
+from rag.logger import get_logger
+logger = get_logger("generation")
 
 load_dotenv()
 
@@ -19,6 +24,8 @@ elif torch.cuda.is_available():
 else:
     DEVICE = "cpu"
 
+logger.info(f"Loading generation model: {GENERATION_MODEL} on {DEVICE}")
+logger.info("Generation model ready")
 print(f"Loading generation model: {GENERATION_MODEL}")
 print(f"Device: {DEVICE}")
 print("This may take a few minutes on first run...")
@@ -37,6 +44,7 @@ print("Generation model ready")
 
 
 def generate_answer(prompt: str, use_context_only: bool = True) -> str:
+    start = time.time()
     """
     Generate an answer from the LLM.
     If use_context_only=True, tells model to use only provided context (RAG mode).
@@ -63,6 +71,7 @@ def generate_answer(prompt: str, use_context_only: bool = True) -> str:
             do_sample=True,
             pad_token_id=tokenizer.eos_token_id,
         )
+    logger.debug(f"Generated {len(outputs[0])} tokens in {time.time()-start:.2f}s")
 
     return tokenizer.decode(
         outputs[0][inputs["input_ids"].shape[-1]:],
