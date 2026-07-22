@@ -21,14 +21,7 @@
             <input type="file" id="fileInput" accept=".pdf" />
           </label>
           <span class="file-name" id="fileName">No file selected</span>
-          <button
-            class="upload-btn"
-            id="uploadBtn"
-            onclick="uploadFile()"
-            disabled
-          >
-            Upload
-          </button>
+          <button class="upload-btn" id="uploadBtn" disabled>Upload</button>
         </div>
         <div class="status-message" id="statusMessage"></div>
 
@@ -54,14 +47,12 @@
               placeholder="Ask me anything..."
               rows="1"
             ></textarea>
-            <button class="send-btn" id="sendBtn" onclick="sendMessage()">
-              Send
-            </button>
+            <button class="send-btn" id="sendBtn">Send</button>
           </div>
         </div>
       </div>
     </div>
 
-    <script src="/static/script.js"></script>
+    <script type="module" src="/static/js/app.js"></script>
   </body>
 </html>

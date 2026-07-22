@@ -107,7 +107,7 @@ def chat(question: str = Form(...)):
     
     # Check average relevance of matches
     avg_distance = sum(c["distance"] for c in chunks) / len(chunks)
-    if avg_distance > 0.5:
+    if avg_distance > 0.6:
         logger.debug(f"Time: {datetime.now()}")
         logger.debug(f"Weak document matches (avg distance: {avg_distance}), using general LLM mode")
         answer = generate_answer(f"{file_context}\n\n{question}", use_context_only=False)
