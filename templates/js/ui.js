@@ -21,7 +21,9 @@ export function setChatBusyState(isBusy) {
 
 export function displayFiles(files) {
   elements.filesList.innerHTML = files.length
-    ? files.map((file) => `<div class="file-badge">${escapeHtml(file)}</div>`).join("")
+    ? files
+        .map((file) => `<div class="file-badge">${escapeHtml(file)}</div>`)
+        .join("")
     : '<div class="no-files">No files uploaded yet</div>';
 }
 
@@ -33,7 +35,10 @@ export function addMessage(text, sender, sources = []) {
   if (sender === "bot" && sources.length) {
     content += '<div class="sources"><strong>Sources:</strong><br>';
     content += sources
-      .map((source) => `<span class="source-tag">${escapeHtml(source.source)} (p${source.page})</span>`)
+      .map(
+        (source) =>
+          `<span class="source-tag">${escapeHtml(source.source)} (p${source.page})</span>`,
+      )
       .join("");
     content += "</div>";
   }

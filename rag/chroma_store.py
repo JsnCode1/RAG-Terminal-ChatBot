@@ -13,7 +13,8 @@ logger = get_logger("chroma_store")
 
 VECTOR_DB_DIR = os.getenv("VECTOR_DB_DIR", "vector_db")
 COLLECTION_NAME = os.getenv("COLLECTION_NAME", "pdf_chunks")
-TOP_K = int(os.getenv("TOP_K", "5"))
+# Retrieve a wider candidate set before cross-encoder reranking.
+TOP_K = int(os.getenv("TOP_K", "15"))
 logger.info(f"Initializing ChromaDB client with directory: {VECTOR_DB_DIR}")
 
 client = chromadb.PersistentClient(path=VECTOR_DB_DIR)
@@ -60,7 +61,6 @@ def query_store(query_embedding: list[float], top_k: int = TOP_K) -> list[dict]:
         raise
 
     chunks = []
-    logger.debug(f"Query returned {len(chunks)} chunks")
     for doc, meta, dist in zip(
         results["documents"][0],
         results["metadatas"][0],
@@ -73,6 +73,7 @@ def query_store(query_embedding: list[float], top_k: int = TOP_K) -> list[dict]:
             "distance": round(dist, 4)
         })
 
+    logger.debug(f"Query returned {len(chunks)} chunks")
     return chunks
 
 

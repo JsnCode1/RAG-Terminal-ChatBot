@@ -6,8 +6,6 @@ import os
 import shutil
 from dotenv import load_dotenv
 
-from datetime import datetime
-
 load_dotenv()
 
 UPLOAD_DIR = os.getenv("UPLOAD_DIR", "documents")
@@ -63,7 +61,7 @@ def get_files():
     return {"files": files}
 
 
-#PDF upload
+#PDF uploadpwd
 @app.post("/upload")
 def upload_pdf(file: UploadFile = File(...)):
     path = f"{UPLOAD_DIR}/{file.filename}"
@@ -98,41 +96,26 @@ def chat(question: str = Form(...)):
         logger.error(f"Error querying store: {e}")
         chunks = []
 
-    # Check if we have relevant matches
-    # If no chunks or all chunks have poor relevance (distance > 0.5), use general LLM mode
-    if not chunks or len(chunks) == 0:
+    # Distance is used for candidate retrieval only. The cross-encoder below
+    # makes the final relevance ordering.
+    if not chunks:
         logger.warning("No matching documents found, using general LLM mode")
         answer = generate_answer(f"{file_context}\n\n{question}", use_context_only=False)
         return {"answer": answer, "sources": []}
-    
-    # Check average relevance of matches
-    avg_distance = sum(c["distance"] for c in chunks) / len(chunks)
-    if avg_distance > 0.6:
-        logger.debug(f"Time: {datetime.now()}")
-        logger.debug(f"Weak document matches (avg distance: {avg_distance}), using general LLM mode")
-        answer = generate_answer(f"{file_context}\n\n{question}", use_context_only=False)
-        return {"answer": answer, "sources": []}
-        
+
     # Rerank chunks to improve relevance
     chunks = rerank_chunks(question, chunks)
     logger.debug(f"After reranking: {len(chunks)} chunks remain")
 
     if not chunks:
-        logger.debug(f"Time: {datetime.now()}")
         logger.warning("No chunks after reranking, falling back to general LLM")
         answer = generate_answer(f"{file_context}\n\n{question}", use_context_only=False)
-        return {"answer": answer}
-    
-    # Check if the best chunk after reranking is still too weak
-    best_chunk_distance = chunks[0].get("distance", 1.0)
-    logger.debug(f"Time: {datetime.now()}")
-    logger.debug(f"Top chunk after reranking: page {chunks[0]['page']} with distance {best_chunk_distance}")
-    
-    if best_chunk_distance > 0.5:
-        logger.debug(f"Time: {datetime.now()}")
-        logger.debug(f"Best match still weak (distance: {best_chunk_distance}), using general LLM mode")
-        answer = generate_answer(f"{file_context}\n\n{question}", use_context_only=False)
         return {"answer": answer, "sources": []}
+
+    logger.debug(
+        f"Top reranked chunk: page {chunks[0]['page']} "
+        f"with score {chunks[0]['rerank_score']:.4f}"
+    )
 
     # Use RAG with context from reranked documents
     context = "\n\n".join([c["text"] for c in chunks])
