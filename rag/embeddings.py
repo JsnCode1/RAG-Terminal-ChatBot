@@ -1,4 +1,6 @@
 from transformers import AutoTokenizer, AutoModel
+#AutoTokenizer = converts text into something model understands (tokenization)
+#AutoModel = loads the model weights and architecture
 import torch
 import torch.nn.functional as F
 

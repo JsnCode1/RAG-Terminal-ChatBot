@@ -10,6 +10,9 @@ load_dotenv()
 
 UPLOAD_DIR = os.getenv("UPLOAD_DIR", "documents")
 VECTOR_DB_DIR = os.getenv("VECTOR_DB_DIR", "vector_db")
+# Most cross-encoder models produce raw scores that can be negative,
+# so a threshold of 0.0 is usually too strict for relevance gating.
+RERANK_SCORE_THRESHOLD = float(os.getenv("RERANK_SCORE_THRESHOLD", "-10.0"))
 
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 os.makedirs(VECTOR_DB_DIR, exist_ok=True)
@@ -107,15 +110,25 @@ def chat(question: str = Form(...)):
     chunks = rerank_chunks(question, chunks)
     logger.debug(f"After reranking: {len(chunks)} chunks remain")
 
-    if not chunks:
-        logger.warning("No chunks after reranking, falling back to general LLM")
-        answer = generate_answer(f"{file_context}\n\n{question}", use_context_only=False)
-        return {"answer": answer, "sources": []}
-
     logger.debug(
         f"Top reranked chunk: page {chunks[0]['page']} "
         f"with score {chunks[0]['rerank_score']:.4f}"
     )
+
+    # Use the cross-encoder score as the relevance gate. Unlike vector
+    # distance, this score evaluates the question and chunk together.
+    best_rerank_score = chunks[0]["rerank_score"]
+    if best_rerank_score < RERANK_SCORE_THRESHOLD:
+        logger.info(
+            "No sufficiently relevant document context found "
+            f"(score {best_rerank_score:.4f} < threshold "
+            f"{RERANK_SCORE_THRESHOLD:.4f}); using general LLM mode"
+        )
+        answer = generate_answer(
+            f"{file_context}\n\n{question}",
+            use_context_only=False,
+        )
+        return {"answer": answer, "sources": []}
 
     # Use RAG with context from reranked documents
     context = "\n\n".join([c["text"] for c in chunks])
