@@ -1,15 +1,19 @@
-from fastapi import FastAPI, Request, UploadFile, File, Form
+from fastapi import FastAPI, Request, UploadFile, File, Form, HTTPException
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 import os
 import shutil
+import time
 from dotenv import load_dotenv
 
 load_dotenv()
 
 UPLOAD_DIR = os.getenv("UPLOAD_DIR", "documents")
 VECTOR_DB_DIR = os.getenv("VECTOR_DB_DIR", "vector_db")
+RATE_LIMIT_ENABLED = os.getenv("RATE_LIMIT_ENABLED", "true").lower() == "true"
+RATE_LIMIT_REQUESTS = int(os.getenv("RATE_LIMIT_REQUESTS", "10"))
+RATE_LIMIT_WINDOW_SECONDS = int(os.getenv("RATE_LIMIT_WINDOW_SECONDS", "10"))
 # Most cross-encoder models produce raw scores that can be negative,
 # so a threshold of 0.0 is usually too strict for relevance gating.
 RERANK_SCORE_THRESHOLD = float(os.getenv("RERANK_SCORE_THRESHOLD", "-10.0"))
@@ -30,9 +34,39 @@ logger = get_logger("main")
 
 app = FastAPI()
 templates = Jinja2Templates(directory="templates")
+app.state.rate_limit_store = {}
 
 # Serve static files (CSS, JS) from templates directory
 app.mount("/static", StaticFiles(directory="templates"), name="static")
+
+
+def check_rate_limit(request: Request) -> None:
+    """Simple in-memory rate limiting for local use."""
+    if not RATE_LIMIT_ENABLED:
+        logger.info("Rate limiting disabled")
+        return
+
+    client_key = request.client.host if request.client else "unknown"
+    now = time.monotonic()
+    history = app.state.rate_limit_store.setdefault(client_key, [])
+
+    history[:] = [ts for ts in history if now - ts < RATE_LIMIT_WINDOW_SECONDS]
+    if len(history) >= RATE_LIMIT_REQUESTS:
+        logger.warning(
+            "Rate limit exceeded for client %s: %s requests in %s seconds",
+            client_key,
+            len(history),
+            RATE_LIMIT_WINDOW_SECONDS,
+        )
+        raise HTTPException(status_code=429, detail="Too many requests. Please slow down.")
+
+    history.append(now)
+    logger.info(
+        "Rate limit check passed for client %s: %s/%s requests in window",
+        client_key,
+        len(history),
+        RATE_LIMIT_REQUESTS,
+    )
 
 def cleanup():
     """Clean up uploaded files and vector store on shutdown."""
@@ -66,7 +100,8 @@ def get_files():
 
 #PDF uploadpwd
 @app.post("/upload")
-def upload_pdf(file: UploadFile = File(...)):
+def upload_pdf(request: Request, file: UploadFile = File(...)):
+    check_rate_limit(request)
     path = f"{UPLOAD_DIR}/{file.filename}"
     logger.info(f"Upload received: {file.filename}")
     with open(path, "wb") as f:
@@ -83,7 +118,8 @@ def upload_pdf(file: UploadFile = File(...)):
 
 #Chat endpoint
 @app.post("/chat")
-def chat(question: str = Form(...)):
+def chat(request: Request, question: str = Form(...)):
+    check_rate_limit(request)
     logger.info(f"Chat request received | question={question!r}")
 
     #inject file list

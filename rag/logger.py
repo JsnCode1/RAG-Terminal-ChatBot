@@ -7,10 +7,14 @@ os.makedirs(LOG_DIR, exist_ok=True)
 
 def get_logger(name: str) -> logging.Logger:
     logger = logging.getLogger(name)
-    if logger.handlers:
-        return logger  # avoid duplicate handlers on re-import
-
     logger.setLevel(logging.DEBUG)
+    logger.propagate = False
+    logger.disabled = False
+
+    # Rebuild handlers so changes are applied reliably after reloads.
+    for handler in list(logger.handlers):
+        logger.removeHandler(handler)
+        handler.close()
 
     formatter = logging.Formatter(
         "%(asctime)s | %(levelname)-8s | %(name)s | %(message)s",
